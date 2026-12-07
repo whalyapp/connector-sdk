@@ -110,4 +110,34 @@ describe("ImageTransform.toWebp", () => {
         // Higher quality should produce a larger file
         expect(highSize).toBeGreaterThan(lowSize);
     });
+
+    describe("unlimited", () => {
+        // One uncompressed 4800×4800 RGB tile: decoding it needs more than
+        // libvips' 50 MB cumulated allocation cap for TIFF inputs.
+        async function createHugeTiff(name: string): Promise<string> {
+            const size = 4800;
+            const filePath = path.join(tmpDir, name);
+            await sharp({ create: { width: size, height: size, channels: 3, background: { r: 255, g: 0, b: 0 } } })
+                .tiff({ compression: "none", tile: true, tileWidth: size, tileHeight: size })
+                .toFile(filePath);
+            return filePath;
+        }
+
+        it("rejects a TIFF beyond libvips' memory limit by default", async () => {
+            const inputPath = await createHugeTiff("huge.tif");
+
+            await expect(ImageTransform.toWebp(inputPath, { width: 250, height: 250 }))
+                .rejects.toThrow(/cumulated byte limit/);
+        }, 30_000);
+
+        it("converts the same TIFF when unlimited is true", async () => {
+            const inputPath = await createHugeTiff("huge.tif");
+
+            const result = await ImageTransform.toWebp(inputPath, { width: 250, height: 250, unlimited: true });
+
+            const metadata = await sharp(result).metadata();
+            expect(metadata.format).toBe("webp");
+            expect(metadata.width).toBe(250);
+        }, 30_000);
+    });
 });

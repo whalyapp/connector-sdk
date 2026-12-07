@@ -29,6 +29,15 @@ export interface WebpTransformOptions {
     extent?: boolean;
     /** WebP quality (1-100). Defaults to sharp's default (80). */
     quality?: number;
+    /**
+     * Removes libvips' safety limits on the input image (sharp's `unlimited`).
+     * Needed for very large sources, e.g. print-quality TIFF packshots whose
+     * decoding exceeds libvips' 50 MB allocation cap ("Cumulated memory
+     * allocation … is beyond the 52428800 cumulated byte limit").
+     * Defaults to false: only enable it for sources you trust, and give the
+     * job enough memory to decode the largest file.
+     */
+    unlimited?: boolean;
 }
 
 const SHARP_GRAVITY: Record<string, string> = {
@@ -67,7 +76,7 @@ export class ImageTransform {
         const basename = path.basename(inputPath, path.extname(inputPath));
         const outputPath = path.join(dir, `${basename}.webp`);
 
-        let pipeline = sharp(inputPath);
+        let pipeline = sharp(inputPath, { unlimited: options.unlimited === true });
 
         const hasSize = options.width !== undefined && options.height !== undefined;
 

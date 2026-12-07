@@ -5,6 +5,16 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Added
+
+- **`ImageTransform.toWebp` accepts `unlimited`.** libvips refuses to decode an input whose decoding needs more than
+  50 MB of cumulated allocations (`tiff2vips: Cumulated memory allocation … is beyond the 52428800 cumulated byte
+  limit`), which rejects print-quality TIFF packshots. `unlimited: true` removes that safety limit (sharp's
+  `unlimited` input option). It stays off by default: a connector turns it on for sources it trusts, and must give
+  the job enough memory to decode its largest file.
+
 ## [0.4.1]
 
 ### Fixed

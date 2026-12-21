@@ -29,6 +29,15 @@ export interface WebpTransformOptions {
     extent?: boolean;
     /** WebP quality (1-100). Defaults to sharp's default (80). */
     quality?: number;
+    /**
+     * Removes libvips' safety limits on the input image (sharp's `unlimited`).
+     * Needed for very large sources, e.g. print-quality TIFF packshots whose
+     * decoding exceeds libvips' 50 MB allocation cap ("Cumulated memory
+     * allocation … is beyond the 52428800 cumulated byte limit").
+     * Defaults to false: only enable it for sources you trust, and give the
+     * job enough memory to decode the largest file.
+     */
+    unlimited?: boolean;
 }
 
 const SHARP_GRAVITY: Record<string, string> = {
@@ -51,6 +60,33 @@ function parseBackground(bg: string | undefined): sharp.Color {
     return bg as unknown as sharp.Color;
 }
 
+/**
+ * Opens the source with sharp, reduced to at most 4 bands (RGB + alpha).
+ *
+ * Photoshop TIFF packshots can carry extra channels after the alpha (a second
+ * mask, a spot channel): 5 bands or more. When libvips shrinks such an image
+ * by a factor of 4 or more (a 5000 px packshot to 250 px), every band of the
+ * output comes out at 0: a fully transparent 222-byte WebP, with no error. Keeping the first 4 bands — the colour
+ * bands and the first extra sample, which TIFF declares as the alpha — gives
+ * the expected packshot.
+ */
+async function openAsRgba(inputPath: string, unlimited: boolean): Promise<sharp.Sharp> {
+    const { channels } = await sharp(inputPath, { unlimited }).metadata();
+    if (channels === undefined || channels <= 4) {
+        return sharp(inputPath, { unlimited });
+    }
+
+    const { data, info } = await sharp(inputPath, { unlimited })
+        .raw()
+        .toBuffer({ resolveWithObject: true });
+    const pixels = info.width * info.height;
+    const rgba = Buffer.allocUnsafe(pixels * 4);
+    for (let i = 0, src = 0, dst = 0; i < pixels; i++, src += info.channels, dst += 4) {
+        data.copy(rgba, dst, src, src + 4);
+    }
+    return sharp(rgba, { raw: { width: info.width, height: info.height, channels: 4 }, unlimited });
+}
+
 export class ImageTransform {
     /**
      * Converts an image to WebP format using sharp (libvips).
@@ -67,7 +103,7 @@ export class ImageTransform {
         const basename = path.basename(inputPath, path.extname(inputPath));
         const outputPath = path.join(dir, `${basename}.webp`);
 
-        let pipeline = sharp(inputPath);
+        let pipeline = await openAsRgba(inputPath, options.unlimited === true);
 
         const hasSize = options.width !== undefined && options.height !== undefined;
 

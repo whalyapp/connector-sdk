@@ -15,6 +15,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `unlimited` input option). It stays off by default: a connector turns it on for sources it trusts, and must give
   the job enough memory to decode its largest file.
 
+### Fixed
+
+- **`ImageTransform.toWebp` no longer produces blank images from TIFFs with more than 4 channels.** Photoshop
+  packshots often carry an extra channel after the alpha (5 bands). When libvips shrank such an image by a factor of 4
+  or more (a 5000 px packshot to 250 px), every band of the output came out at 0: a fully transparent 222-byte WebP,
+  with no error. The input is now reduced to its first 4 bands (colour and alpha) before the resize.
+
 ## [0.4.1]
 
 ### Fixed

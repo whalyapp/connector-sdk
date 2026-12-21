@@ -140,4 +140,76 @@ describe("ImageTransform.toWebp", () => {
             expect(metadata.width).toBe(250);
         }, 30_000);
     });
+
+    describe("TIFF with extra channels after the alpha", () => {
+        // Same layout as the Photoshop packshots: RGB + associated alpha + one
+        // unspecified extra sample (ExtraSamples = 1, 0), an opaque red square
+        // on a transparent background. sharp cannot write 5 bands, so the
+        // uncompressed TIFF is written by hand. The bug needs a shrink factor
+        // of 4 or more (5000 px packshot → 250 px): 400 px → 50 px here.
+        async function createFiveBandTiff(name: string): Promise<string> {
+            const filePath = path.join(tmpDir, name);
+            const size = 400;
+            const entries: Array<[tag: number, type: number, count: number, value: number]> = [];
+            const ifdOffset = 8;
+            const entryCount = 11;
+            const bitsOffset = ifdOffset + 2 + entryCount * 12 + 4;
+            const dataOffset = bitsOffset + 10;
+            const dataLength = size * size * 5;
+            entries.push(
+                [256, 3, 1, size], // ImageWidth
+                [257, 3, 1, size], // ImageLength
+                [258, 3, 5, bitsOffset], // BitsPerSample, 8 × 5
+                [259, 3, 1, 1], // Compression: none
+                [262, 3, 1, 2], // Photometric: RGB
+                [273, 4, 1, dataOffset], // StripOffsets
+                [277, 3, 1, 5], // SamplesPerPixel
+                [278, 3, 1, size], // RowsPerStrip
+                [279, 4, 1, dataLength], // StripByteCounts
+                [284, 3, 1, 1], // PlanarConfiguration: chunky
+                [338, 3, 2, 1 | (0 << 16)], // ExtraSamples: associated alpha, unspecified
+            );
+            const buffer = Buffer.alloc(dataOffset + dataLength);
+            buffer.write("II", 0, "ascii");
+            buffer.writeUInt16LE(42, 2);
+            buffer.writeUInt32LE(ifdOffset, 4);
+            buffer.writeUInt16LE(entryCount, ifdOffset);
+            entries.forEach(([tag, type, count, value], i) => {
+                const at = ifdOffset + 2 + i * 12;
+                buffer.writeUInt16LE(tag, at);
+                buffer.writeUInt16LE(type, at + 2);
+                buffer.writeUInt32LE(count, at + 4);
+                buffer.writeUInt32LE(value, at + 8);
+            });
+            for (let b = 0; b < 5; b++) buffer.writeUInt16LE(8, bitsOffset + b * 2);
+            for (let y = 0; y < size; y++) {
+                for (let x = 0; x < size; x++) {
+                    const i = dataOffset + (y * size + x) * 5;
+                    const inside = x >= 100 && x < 300 && y >= 100 && y < 300;
+                    buffer[i] = inside ? 255 : 0;
+                    buffer[i + 3] = inside ? 255 : 0;
+                    buffer[i + 4] = inside ? 255 : 0;
+                }
+            }
+            await fs.writeFile(filePath, buffer);
+            expect((await sharp(filePath).metadata()).channels).toBe(5);
+            return filePath;
+        }
+
+        it("keeps the alpha instead of producing a fully transparent image", async () => {
+            const inputPath = await createFiveBandTiff("packshot.tif");
+
+            const result = await ImageTransform.toWebp(inputPath, {
+                width: 50,
+                height: 50,
+                background: "none",
+                extent: true,
+            });
+
+            const stats = await sharp(result).stats();
+            expect(stats.channels).toHaveLength(4);
+            expect(stats.channels[3]?.max).toBe(255);
+            expect(stats.channels[0]?.max).toBe(255);
+        });
+    });
 });

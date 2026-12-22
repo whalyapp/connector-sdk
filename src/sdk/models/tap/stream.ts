@@ -128,7 +128,7 @@ export abstract class Stream<O = any, C = any, P = undefined> {
     sync = async (): Promise<void> => {
         try {
             const replicationMethod = this.configuredReplicationConfig().replicationMethod;
-            logger.info(
+            logger.debug(
                 `🎬 Beginning ${replicationMethod} sync of stream '${this.streamId}'...`
             )
 
@@ -157,7 +157,7 @@ export abstract class Stream<O = any, C = any, P = undefined> {
 
     flush = async (): Promise<void> => {
         const replicationMethod = this.configuredReplicationConfig().replicationMethod;
-        logger.info(
+        logger.debug(
             `🚽 Flushing ${replicationMethod} sync of stream '${this.streamId}' + all of its children...`
         )
 
@@ -463,11 +463,11 @@ export abstract class Stream<O = any, C = any, P = undefined> {
                 const percent = Math.floor((rowsSent / this.totalRows) * 100);
                 if (percent >= lastLoggedPercent + progressPercentStep) {
                     lastLoggedPercent = percent - (percent % progressPercentStep);
-                    logger.info(`⏳ Stream: ${this.streamId} - ${rowsSent} records synced so far... (${percent}%)`);
+                    logger.debug(`⏳ Stream: ${this.streamId} - ${rowsSent} records synced so far... (${percent}%)`);
                 }
             } else if (rowsSent % progressFallbackInterval === 0) {
                 // Total unknown: fall back to a coarse fixed interval.
-                logger.info(`⏳ Stream: ${this.streamId} - ${rowsSent} records synced so far...`);
+                logger.debug(`⏳ Stream: ${this.streamId} - ${rowsSent} records synced so far...`);
             }
         }
 

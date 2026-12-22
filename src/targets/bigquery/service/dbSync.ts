@@ -254,7 +254,7 @@ export class BigQueryDBSync extends StreamWarehouseSyncService {
                         )
                         throw Error()
                     }
-                    logger.info(`👋 Dataset: ${this.bqDataset.id} already exists on BigQuery, reusing it.`)
+                    logger.debug(`👋 Dataset: ${this.bqDataset.id} already exists on BigQuery, reusing it.`)
                 }
             });
         } catch (err: any) {
@@ -353,7 +353,7 @@ export class BigQueryDBSync extends StreamWarehouseSyncService {
                 expirationTime
             }
 
-            logger.info(`🐣 Creating staging table: ${tableName} on BigQuery`)
+            logger.debug(`🐣 Creating staging table: ${tableName} on BigQuery`)
 
             await this.bqDataset.createTable(
                 tableName,
@@ -515,7 +515,7 @@ export class BigQueryDBSync extends StreamWarehouseSyncService {
         try {
             const [job] = await this.bqStagingTable.load(file, metadata);
 
-            logger.info(`🚚 Loaded GCS file \`${file.id}\` in BigQuery table: ${tableName} with Job: \`${job.id}\``);
+            logger.debug(`🚚 Loaded GCS file \`${file.id}\` in BigQuery table: ${tableName} with Job: \`${job.id}\``);
             logger.debug(`Upload Stats: ${JSON.stringify(job.statistics)}`)
 
             // Check the job's status for errors

@@ -126,7 +126,7 @@ export abstract class StreamWarehouseSyncService {
             logger.info(`🐣 Database: \`${this.database}\`, Schema: \`${this.schema}\`, Table: \`${this.table}\` does not exist in Warehouse. Creating it...`)
             await this.createTable();
         } else if (foundTables.length === 1) {
-            logger.info(`👋 Database: \`${this.database}\`, Schema: \`${this.schema}\`, Table: \`${this.table}\` already exists. Updating the columns if needed.`);
+            logger.debug(`👋 Database: \`${this.database}\`, Schema: \`${this.schema}\`, Table: \`${this.table}\` already exists. Updating the columns if needed.`);
             await this.updateTableColumns();
         }
     }
@@ -260,7 +260,7 @@ export abstract class StreamWarehouseSyncService {
             mergeQueries = this.getMergeQueries();
         }
 
-        logger.info(`🍆 Table=${this.table} - Merging staging data with method ${replicationMethod}`);
+        logger.debug(`🍆 Table=${this.table} - Merging staging data with method ${replicationMethod}`);
         logger.debug(`Table=${this.table} - Merge queries: %j`, mergeQueries);
 
         await this.runQueriesWithRetry(mergeQueries);

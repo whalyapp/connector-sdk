@@ -21,7 +21,7 @@ export class GCSStateProvider implements StateProvider {
     async getState(): Promise<StateHolder> {
         const objectPath = this.getObjectPath();
         try {
-            logger.info(`📁 Loading state from gs://${this.bucketName}/${objectPath}`);
+            logger.debug(`📁 Loading state from gs://${this.bucketName}/${objectPath}`);
             const raw = await this.service.readObjectAsString(objectPath);
             const parsed = JSON.parse(raw);
             return { state: parsed };
@@ -34,7 +34,7 @@ export class GCSStateProvider implements StateProvider {
     async writeState(state: string): Promise<void> {
         const objectPath = this.getObjectPath();
         try {
-            logger.info(`📝 Writing state to gs://${this.bucketName}/${objectPath}`);
+            logger.debug(`📝 Writing state to gs://${this.bucketName}/${objectPath}`);
             await this.service.writeStringObject(objectPath, state);
         } catch (err: any) {
             logger.error(format(`💥 Error while writing state to gs://${this.bucketName}/${objectPath}, err: %s`, err?.message));

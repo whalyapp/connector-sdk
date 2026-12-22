@@ -47,10 +47,10 @@ export abstract class Tap<C> {
             logger.info(`[DRY_RUN] mode active — no external writes will occur`);
         }
 
-        logger.info(`🚀 Start syncing`)
+        logger.debug(`🚀 Start syncing`)
 
         const state = StateService.getInstance().get();
-        logger.info(`📍 Received state: %j`, state)
+        logger.debug(`📍 Received state: %j`, state)
 
         const envInclude = process.env.TAP_STREAMS
             ? process.env.TAP_STREAMS.split(',').map(s => s.trim()).filter(s => s.length > 0)

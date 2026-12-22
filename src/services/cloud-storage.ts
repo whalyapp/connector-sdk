@@ -164,7 +164,7 @@ export class CloudStorageService implements StorageService {
             await this.bucket.get({ autoCreate: false });
             const fileRef = this.bucket.file(objectPath);
             await fileRef.save(contents, { contentType: 'application/json' });
-            logger.info(`Uploaded object to gs://${this.bucket.name}/${objectPath}`);
+            logger.debug(`Uploaded object to gs://${this.bucket.name}/${objectPath}`);
         } catch (err: any) {
             throw new Error(format(`error writing GCS object gs://${this.bucket.name}/${objectPath}, err: %s`, err?.message));
         }
@@ -198,7 +198,7 @@ export class CloudStorageService implements StorageService {
                 destination: destinationFileName
             });
 
-            logger.info(`Uploaded ${filePath} into ${this.bucket.name}/${destinationFileName} GCS File`);
+            logger.debug(`Uploaded ${filePath} into ${this.bucket.name}/${destinationFileName} GCS File`);
 
             return this.bucket.file(destinationFileName);
         } catch (err: any) {

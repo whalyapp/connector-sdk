@@ -5,6 +5,24 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Added
+
+- **`LOG_LEVEL` environment variable** (`error`, `warn`, `info`, `debug`; `info` when unset or unknown). Set
+  `LOG_LEVEL=debug` to get back the detailed sync logs below.
+
+### Changed
+
+- **Quieter sync logs.** A file-based sync used to write about 150 log entries per file, most of them routine. These
+  messages now log at `debug`: progress every 10 %, stream begin / flush, SCHEMA and replication-method messages,
+  dataset / table "already exists", staging-table creation, GCS uploads and BigQuery load jobs, merge start, state
+  load / write. `info` keeps the list of streams to sync, each stream's completion with its row count, schema changes, table
+  creations, retries and the final sync summary.
+- **One line per log message.** The logger no longer pretty-prints each message as a multi-line object with its own
+  timestamp: an `info` message is printed alone, other levels are prefixed (`warn: …`), metadata follows as JSON on
+  the same line, and an error's stack goes on the next lines.
+
 ## [0.4.1]
 
 ### Fixed

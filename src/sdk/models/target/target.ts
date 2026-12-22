@@ -252,7 +252,7 @@ export abstract class ITarget<C extends BaseConfig = BaseConfig> {
     replicationMethod = (message: ReplicationMethodMessage): void => {
 
         try {
-            logger.info(`👈 Received replicationMethod message: %j`, message)
+            logger.debug(`👈 Received replicationMethod message: %j`, message)
             const streamId = message.stream;
             if (!this.streams[streamId]) {
                 this.initStreamStateAndSyncService(streamId, message.replication)
@@ -270,7 +270,7 @@ export abstract class ITarget<C extends BaseConfig = BaseConfig> {
         try {
             const streamId = message.stream;
 
-            logger.info(`Stream: ${streamId} - Got a SCHEMA message from the tap`);
+            logger.debug(`Stream: ${streamId} - Got a SCHEMA message from the tap`);
             logger.debug(`Stream: ${streamId} - Got a SCHEMA message from the tap: %j`, message);
 
             if (!this.streams[streamId]) {
@@ -425,7 +425,7 @@ export abstract class ITarget<C extends BaseConfig = BaseConfig> {
                 return;
             }
 
-            logger.info(`👍 Data Extraction is complete. Will load remaining batched stream records.`)
+            logger.debug(`👍 Data Extraction is complete. Will load remaining batched stream records.`)
 
             await this.loadAllStreamsInWarehouse({ isFinalLoad: true });
 
@@ -457,7 +457,7 @@ export abstract class ITarget<C extends BaseConfig = BaseConfig> {
     }
 
     private loadAllStreamsInWarehouse = async (opts: { isFinalLoad: boolean }): Promise<void> => {
-        logger.info(`🚛🚛🚛 Loading ALL Streams in Warehouse.`)
+        logger.debug(`🚛🚛🚛 Loading ALL Streams in Warehouse.`)
         const { isFinalLoad } = opts;
         const streamsWithRemainingRecords = Object
             .keys(this.streams)
@@ -506,7 +506,7 @@ export abstract class ITarget<C extends BaseConfig = BaseConfig> {
 
         try {
             await Bluebird.map(streamsToUpload, async (streamId) => {
-                logger.info(`📤 Upload stream: ${streamId} to Warehouse`)
+                logger.debug(`📤 Upload stream: ${streamId} to Warehouse`)
                 const streamState = this.streams[streamId];
                 if (streamState) {
                     await ITarget.uploadSingleStreamToWarehouse(streamState, opts)
@@ -557,7 +557,7 @@ export abstract class ITarget<C extends BaseConfig = BaseConfig> {
             const deferCommit = !opts.commit && replicationMethod === "APPEND";
 
             if (batchedRowCount > 0) {
-                logger.info(`StreamId=${dbSync.streamId} - Uploading ${batchedRowCount} rows from ${fileToLoad.path}${hasPendingStagedRows ? " (added to the rows already staged)" : ""}`);
+                logger.debug(`StreamId=${dbSync.streamId} - Uploading ${batchedRowCount} rows from ${fileToLoad.path}${hasPendingStagedRows ? " (added to the rows already staged)" : ""}`);
                 if (!hasPendingStagedRows) {
                     await dbSync.createStagingArea();
                 }
